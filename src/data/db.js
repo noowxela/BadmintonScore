@@ -44,7 +44,7 @@ export const removeKey = (key) => {
 const mapStoredMatches = (list) => (Array.isArray(list) ? list.map(normalizeMatchSides) : []);
 
 export const migrateStoredData = () => {
-  let version = 1;
+  let version;
   try {
     version = Number(localStorage.getItem(SCHEMA_KEY) || 1);
   } catch {
