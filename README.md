@@ -30,7 +30,7 @@ To keep a copy, open **Backup** in the app and download the JSON file. Import th
 
 ## Develop
 
-Requires Node.js 20+.
+Requires Node.js 24+.
 
 ```bash
 npm ci
@@ -41,14 +41,16 @@ Open the URL Vite prints. The app is served under `/BadmintonScore/`, the same b
 
 ```bash
 npm run lint
+npm run typecheck
 npm test
+npm run check:repo
 npm run build
 npm run preview
 ```
 
 `npm run preview` only serves the production build on your machine. It does not deploy.
 
-Pushes to `main` deploy through GitHub Actions (`.github/workflows/deploy.yml`). Pull requests run lint and build (`.github/workflows/ci.yml`).
+Pushes to `main` deploy through GitHub Actions (`.github/workflows/deploy.yml`). Pull requests and pushes to `main` run `check:repo`, lint, typecheck, test, and build (`.github/workflows/ci.yml`).
 
 ## Stack
 

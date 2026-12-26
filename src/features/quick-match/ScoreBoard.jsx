@@ -1,15 +1,6 @@
 import React, { useState } from 'react';
 import { RotateCcw, Save, ArrowLeftRight } from 'lucide-react';
-
-const winnerFromScore = (s1, s2) => {
-    if ((s1 >= 21 || s2 >= 21) && Math.abs(s1 - s2) >= 2) {
-        return s1 > s2 ? 1 : 2;
-    }
-    if (s1 === 30 || s2 === 30) {
-        return s1 > s2 ? 1 : 2;
-    }
-    return null;
-};
+import { winnerFromScore } from '../../domain/scoring';
 
 const ScoreBoard = ({ match, onMatchComplete, onCancel, hasMoreMatches, teamAName = 'Team 1', teamBName = 'Team 2' }) => {
     const [currentMatch, setCurrentMatch] = useState(match);
