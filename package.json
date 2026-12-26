@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:repo": "node scripts/check-repo.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

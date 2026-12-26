@@ -1,0 +1,13 @@
+{
+  "app": "badminton-score",
+  "defaultPort": 4614,
+  "forbiddenPorts": [],
+  "cwd": ".",
+  "build": ["npm", "run", "build"],
+  "serve": ["npx", "vite", "preview", "--host", "127.0.0.1", "--port", "{port}", "--strictPort"],
+  "basePath": "/BadmintonScore/",
+  "readyPath": "/BadmintonScore/",
+  "readyIncludes": "root",
+  "readySelector": ".container",
+  "env": {}
+}
