@@ -6,8 +6,13 @@ Before claiming a UI change is done, prove it with `.cursor/skills/verify-badmin
 
 | Rule | Enforced by |
 | --- | --- |
-| The Pages deploy copies `dist/index.html` to `dist/404.html` so deep links and share links load | `npm run check:repo` (`scripts/check-repo.mjs`), run in CI |
-| The router basename comes from `import.meta.env.BASE_URL`, never a hardcoded `/BadmintonScore` | `npm run check:repo`, run in CI |
-| CI runs on pull requests and on pushes to `main` | `npm run check:repo`, run in CI |
-| Lint, unit tests and build pass | `npm run lint`, `npm test`, `npm run build`, run in CI |
-| Read and write stored data through `src/data/db.js` / repositories, not raw `localStorage` in components | Review only (currently true outside tests) |
+| Pages deploy copies `dist/index.html` to `dist/404.html`; Vite base is `/BadmintonScore/`; router basename comes from `import.meta.env.BASE_URL` | `npm run check:repo` |
+| CI runs `check:repo`, lint, typecheck, test, and build on pull requests and on pushes to `main` | `.github/workflows/ci.yml`, `npm run check:repo` |
+| Domain TypeScript typechecks | `npm run typecheck` |
+| Game winner is first to 21 with a 2-point margin, capped at 30 | `src/domain/scoring.ts`, `src/domain/__tests__/scoring.test.js` |
+| Court sides stay distinct from each other and from the primary colour | `src/styles/__tests__/tokens.test.js` |
+| No `alert` / `confirm` / `prompt`; production `localStorage` only in `src/data/db.js` | ESLint |
+| A blocked store write does not throw | `src/utils/__tests__/storage.test.js` |
+| Node 24 | `package.json` `engines`, `.nvmrc`, `npm run check:repo` |
+
+Open product decisions: `docs/open.md`. Design decisions: `docs/decisions.md`.

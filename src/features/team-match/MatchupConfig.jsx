@@ -18,6 +18,7 @@ const MatchupConfig = ({ teams: initialTeams, onStartMatch, onSaveDraft, onBack 
     const [showEditInfoModal, setShowEditInfoModal] = useState(false);
     const [showManagePlayersModal, setShowManagePlayersModal] = useState(null); // 'A' or 'B' or null
     const [newPlayerName, setNewPlayerName] = useState('');
+    const [startError, setStartError] = useState('');
 
     // --- Match Logic ---
 
@@ -103,9 +104,11 @@ const MatchupConfig = ({ teams: initialTeams, onStartMatch, onSaveDraft, onBack 
         });
 
         if (!isValid) {
-            alert('Please select players for all matches.');
+            setStartError('Please select players for all matches.');
             return;
         }
+
+        setStartError('');
 
         onStartMatch({
             ...getFinalData(),
@@ -351,6 +354,7 @@ const MatchupConfig = ({ teams: initialTeams, onStartMatch, onSaveDraft, onBack 
             </div>
 
             <div className="sx-61" >
+                {startError && <p className="sx-8">{startError}</p>}
                 <button className="btn btn-primary btn-block" onClick={handleStart}>
                     Start Recording Match Score
                 </button>
