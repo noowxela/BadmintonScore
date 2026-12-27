@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { writeJson } from '../../data/db'
 import {
   addPlayerAlias,
   buildExportPayload,
@@ -68,5 +69,22 @@ describe('backup', () => {
 
   it('rejects a backup that is not an object', () => {
     expect(() => parseImportPayload('null')).toThrow(/Invalid backup file/)
+  })
+})
+
+describe('storage writes', () => {
+  const originalSetItem = localStorage.setItem
+
+  afterEach(() => {
+    localStorage.setItem = originalSetItem
+  })
+
+  it('does not throw when the store rejects a write', () => {
+    localStorage.setItem = () => {
+      throw new Error('QuotaExceededError')
+    }
+
+    expect(() => writeJson('badminton_match_history', [{ id: 'm1' }])).not.toThrow()
+    expect(writeJson('badminton_match_history', [{ id: 'm1' }])).toBe(false)
   })
 })

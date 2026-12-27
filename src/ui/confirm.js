@@ -9,7 +9,7 @@ export const registerConfirm = (open) => {
 
 export const askConfirm = (message) => new Promise((resolve) => {
   if (!openRequest) {
-    resolve(window.confirm(message))
+    resolve(false)
     return
   }
   openRequest({ message, resolve })
