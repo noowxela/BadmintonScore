@@ -1,38 +1,26 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { RotateCcw, Save, ArrowLeftRight } from 'lucide-react';
+import { addPoint, undoPoint } from '../../domain/liveGame';
 import { winnerFromScore } from '../../domain/scoring';
 
-const ScoreBoard = ({ match, onMatchComplete, onCancel, hasMoreMatches, teamAName = 'Team 1', teamBName = 'Team 2' }) => {
+const ScoreBoard = ({ match, onScoreChange, onMatchComplete, onCancel, hasMoreMatches, teamAName = 'Team 1', teamBName = 'Team 2' }) => {
     const [currentMatch, setCurrentMatch] = useState(match);
+    // Taps can arrive before the next render, so handlers read the latest match here.
+    const latestMatch = useRef(match);
     const [isSwapped, setIsSwapped] = useState(false);
     const winner = winnerFromScore(currentMatch.score1, currentMatch.score2);
 
-    const addPoint = (team) => {
-        if (winner) return;
+    const changeScore = (nextMatch) => {
+        if (nextMatch === latestMatch.current) return;
 
-        const newHistory = [...(currentMatch.history || []), { score1: currentMatch.score1, score2: currentMatch.score2 }];
-
-        setCurrentMatch(prev => ({
-            ...prev,
-            score1: team === 1 ? prev.score1 + 1 : prev.score1,
-            score2: team === 2 ? prev.score2 + 1 : prev.score2,
-            history: newHistory
-        }));
+        latestMatch.current = nextMatch;
+        setCurrentMatch(nextMatch);
+        onScoreChange(nextMatch);
     };
 
-    const undo = () => {
-        if (!currentMatch.history || currentMatch.history.length === 0) return;
+    const handleAddPoint = (team) => changeScore(addPoint(latestMatch.current, team));
 
-        const lastState = currentMatch.history[currentMatch.history.length - 1];
-        const newHistory = currentMatch.history.slice(0, -1);
-
-        setCurrentMatch(prev => ({
-            ...prev,
-            score1: lastState.score1,
-            score2: lastState.score2,
-            history: newHistory
-        }));
-    };
+    const handleUndo = () => changeScore(undoPoint(latestMatch.current));
 
     const handleFinish = () => {
         onMatchComplete(currentMatch);
@@ -131,7 +119,7 @@ const ScoreBoard = ({ match, onMatchComplete, onCancel, hasMoreMatches, teamANam
                     <div className="sx-115" >
                         <button
                             className="btn btn-score"
-                            onClick={() => addPoint(leftTeamId)}
+                            onClick={() => handleAddPoint(leftTeamId)}
                             style={{
                                 borderColor: leftColor,
                                 color: leftColor,
@@ -143,7 +131,7 @@ const ScoreBoard = ({ match, onMatchComplete, onCancel, hasMoreMatches, teamANam
                         </button>
                         <button
                             className="btn btn-score"
-                            onClick={() => addPoint(rightTeamId)}
+                            onClick={() => handleAddPoint(rightTeamId)}
                             style={{
                                 borderColor: rightColor,
                                 color: rightColor,
@@ -161,7 +149,7 @@ const ScoreBoard = ({ match, onMatchComplete, onCancel, hasMoreMatches, teamANam
                 <div className="sx-117" >
                     <button
                         className="btn btn-secondary btn-block"
-                        onClick={undo}
+                        onClick={handleUndo}
                         disabled={!currentMatch.history?.length || winner}
                         style={{ opacity: (!currentMatch.history?.length || winner) ? 0.5 : 1 }}
                     >

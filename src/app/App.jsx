@@ -25,7 +25,7 @@ const AppShell = () => {
   const {
     activeMatch, activeTeamMatch, savedConfigs, setActiveTeamMatch,
     handleStartMatch, handlePlayKnockoutMatch, handleOpenLeagueTie,
-    handleMatchComplete, handleCancelMatch, handleStartTeamMatch,
+    handleScoreChange, handleMatchComplete, handleCancelMatch, handleStartTeamMatch,
     handleSaveDraft, handleLoadDraft, handlePlayTeamMatchGame,
     handleFinishTeamMatch, handleScheduleChange, handleAddPlayer
   } = session;
@@ -67,6 +67,7 @@ const AppShell = () => {
               <ScoreBoard
                 key={activeMatch.knockout?.matchId || 'match'}
                 match={activeMatch}
+                onScoreChange={handleScoreChange}
                 onMatchComplete={handleMatchComplete}
                 onCancel={handleCancelMatch}
                 hasMoreMatches={activeTeamMatch && activeTeamMatch.matches.some((m, i) => i !== activeTeamMatch.currentMatchIndex && m.status !== 'completed')}
