@@ -49,6 +49,8 @@ Quick Match with a team match open (`qm-team-open`):
 - **Team game in between.** Go home through History and `Back`, open the team match from `Upcoming Team Matches`, start a game, score a point and choose `End Game`. Home still shows `Resume Match`, and it opens the board at 3–0.
 - **Save.** Win and choose `Save Match`. History has one new match. Reopen the app with `$V browser goto`: the team dashboard opens.
 - **Untouched.** Do the first, second and fourth steps without the team game: `badminton_current_team_match` is the same as noted.
+- **End Game.** With the team match open, start another Quick Match, score a point, choose `End Game` and `Confirm`. The app goes home without `Resume Match`, `badminton_current_match` is `null`, and `$V browser goto` opens the team dashboard.
+- **Knockout.** With the team match open, play a game from an `Elimination` bracket. It keeps its score on reload, shows the pair names and `Save & Back to Bracket`, and both that button and `End Game` return to the bracket. `badminton_current_team_match` does not change.
 
 ## Gotchas
 

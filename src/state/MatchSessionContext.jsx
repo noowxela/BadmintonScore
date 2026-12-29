@@ -4,7 +4,7 @@ import { askConfirm } from '../ui/confirm';
 import { applyGameToTie } from '../domain/teamTie';
 import { toScoreboardMatch } from '../domain/matchShape';
 import { recordKnockoutResult } from '../domain/knockoutResult';
-import { gameOnBoard, leaveTeamGame, setGameOnBoard } from '../domain/openGames';
+import { setGame, slotOnBoard } from '../domain/openGames';
 import {
   saveMatch, saveCurrentMatch, getCurrentMatch, clearCurrentMatch,
   saveTeamMatch, saveCurrentTeamMatch, getCurrentTeamMatch, clearCurrentTeamMatch,
@@ -21,8 +21,9 @@ export const MatchSessionProvider = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [openGames, setOpenGames] = useState(() => ({ standalone: getCurrentMatch(), team: null }));
-  const activeMatch = gameOnBoard(openGames);
-  const isTeamGame = Boolean(openGames.team);
+  const boardSlot = slotOnBoard(openGames);
+  const activeMatch = openGames[boardSlot];
+  const isTeamGame = boardSlot === 'team';
   const standaloneMatch = openGames.standalone;
   const [activeTeamMatch, updateTeamMatch] = useState(() => {
     const savedTeamMatch = getCurrentTeamMatch();
@@ -40,11 +41,14 @@ export const MatchSessionProvider = ({ children }) => {
   const [savedConfigs, setSavedConfigs] = useState(() => getTeamMatchConfigs());
   const resumedSession = useRef(false);
 
-  const closeGameOnBoard = () => setOpenGames(games => setGameOnBoard(games, null));
+  // boardSlot is the one this render drew: a late tap must not reach the other game
+  const setGameOnBoard = (game) => setOpenGames(games => setGame(games, boardSlot, game));
+  const closeGameOnBoard = () => setGameOnBoard(null);
+  const leaveTeamGame = () => setOpenGames(games => setGame(games, 'team', null));
 
   // Opening another team match, or closing this one, also closes the game played in it
   const setActiveTeamMatch = (teamMatch) => {
-    setOpenGames(leaveTeamGame);
+    leaveTeamGame();
     updateTeamMatch(teamMatch);
   };
 
@@ -80,13 +84,13 @@ export const MatchSessionProvider = ({ children }) => {
   };
 
   const handleResumeMatch = () => {
-    setOpenGames(leaveTeamGame);
+    leaveTeamGame();
     navigate('/match');
   };
 
   const handleScoreChange = (match) => {
     // A late call must not bring back a match that was saved or ended
-    setOpenGames(games => setGameOnBoard(games, match));
+    setGameOnBoard(match);
   };
 
   const handlePlayKnockoutMatch = (tournament, event, match) => {

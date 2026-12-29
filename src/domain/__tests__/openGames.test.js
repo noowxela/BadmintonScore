@@ -1,47 +1,48 @@
 import { describe, expect, it } from 'vitest'
-import { gameOnBoard, leaveTeamGame, setGameOnBoard } from '../openGames'
+import { setGame, slotOnBoard } from '../openGames'
 
 const quick = Object.freeze({ player1: 'Ali', player2: 'Ben', score1: 5, score2: 1 })
 const teamGame = Object.freeze({ player1: 'Cai', player2: 'Dan', score1: 2, score2: 0 })
 const open = (standalone, team) => Object.freeze({ standalone, team })
 
-describe('gameOnBoard', () => {
+describe('slotOnBoard', () => {
   it('shows the team game while one is open, otherwise the standalone game', () => {
-    expect(gameOnBoard(open(quick, teamGame))).toBe(teamGame)
-    expect(gameOnBoard(open(quick, null))).toBe(quick)
-    expect(gameOnBoard(open(null, null))).toBeNull()
+    expect(slotOnBoard(open(quick, teamGame))).toBe('team')
+    expect(slotOnBoard(open(quick, null))).toBe('standalone')
+    expect(slotOnBoard(open(null, null))).toBe('standalone')
   })
 })
 
-describe('setGameOnBoard', () => {
-  it('scores a team game without touching the unfinished standalone game', () => {
-    const scored = { ...teamGame, score1: 3 }
-    expect(setGameOnBoard(open(quick, teamGame), scored)).toEqual({ standalone: quick, team: scored })
+describe('setGame', () => {
+  it('scores one game without touching the other', () => {
+    const scoredTeam = { ...teamGame, score1: 3 }
+    expect(setGame(open(quick, teamGame), 'team', scoredTeam)).toEqual({ standalone: quick, team: scoredTeam })
+
+    const scoredQuick = { ...quick, score1: 6 }
+    expect(setGame(open(quick, null), 'standalone', scoredQuick)).toEqual({ standalone: scoredQuick, team: null })
   })
 
-  it('scores a standalone game as a standalone game', () => {
-    const scored = { ...quick, score1: 6 }
-    expect(setGameOnBoard(open(quick, null), scored)).toEqual({ standalone: scored, team: null })
+  it('closes only the named game', () => {
+    expect(setGame(open(quick, teamGame), 'team', null)).toEqual({ standalone: quick, team: null })
+    expect(setGame(open(quick, null), 'standalone', null)).toEqual({ standalone: null, team: null })
   })
 
-  it('closes only the game on the board', () => {
-    expect(setGameOnBoard(open(quick, teamGame), null)).toEqual({ standalone: quick, team: null })
-    expect(setGameOnBoard(open(quick, null), null)).toEqual({ standalone: null, team: null })
+  it('ignores a late team score after the team game was left', () => {
+    const left = setGame(open(quick, teamGame), 'team', null)
+    const late = setGame(left, 'team', { ...teamGame, score1: 1 })
+    expect(late).toEqual({ standalone: quick, team: null })
+    expect(late.standalone).toBe(quick)
   })
 
-  it('does not bring back a game that was saved or ended', () => {
+  it('ignores a late team close after the team game was left', () => {
+    const left = setGame(open(quick, teamGame), 'team', null)
+    const late = setGame(left, 'team', null)
+    expect(late).toEqual({ standalone: quick, team: null })
+    expect(late.standalone).toBe(quick)
+  })
+
+  it('does not bring back a standalone game that was saved or ended', () => {
     const closed = open(null, null)
-    expect(setGameOnBoard(closed, quick)).toBe(closed)
-  })
-})
-
-describe('leaveTeamGame', () => {
-  it('drops the team game and keeps the standalone game', () => {
-    expect(leaveTeamGame(open(quick, teamGame))).toEqual({ standalone: quick, team: null })
-  })
-
-  it('changes nothing without a team game', () => {
-    const games = open(quick, null)
-    expect(leaveTeamGame(games)).toBe(games)
+    expect(setGame(closed, 'standalone', quick)).toBe(closed)
   })
 })

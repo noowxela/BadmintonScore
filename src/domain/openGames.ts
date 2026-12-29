@@ -5,16 +5,13 @@ export type OpenGames<T> = {
   team: T | null
 }
 
+export type GameSlot = keyof OpenGames<unknown>
+
 // The team game comes first: it is only open while it is being played.
-export const gameOnBoard = <T>(games: OpenGames<T>): T | null => games.team || games.standalone
+export const slotOnBoard = <T>(games: OpenGames<T>): GameSlot => (games.team ? 'team' : 'standalone')
 
-// Replaces the game on the scoreboard, or closes it with null. Never reopens a closed game.
-export const setGameOnBoard = <T>(games: OpenGames<T>, game: T | null): OpenGames<T> => {
-  if (games.team) return { ...games, team: game }
-  if (games.standalone) return { ...games, standalone: game }
-  return games
-}
-
-export const leaveTeamGame = <T>(games: OpenGames<T>): OpenGames<T> => (
-  games.team ? { ...games, team: null } : games
+// Replaces the game in one slot, or closes it with null. A closed slot stays closed and the
+// other slot is never touched, so a late tap on a board that was just left does nothing.
+export const setGame = <T>(games: OpenGames<T>, slot: GameSlot, game: T | null): OpenGames<T> => (
+  games[slot] ? { ...games, [slot]: game } : games
 )
