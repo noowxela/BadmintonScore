@@ -7,7 +7,7 @@ Quick Match scores a single singles or doubles game, first to 21 with a 2-point 
 - `qm-setup` opens New Match, picks Singles or Doubles and enters player names.
 - `qm-start` starts the match and opens the scoreboard at 0–0.
 - `qm-score` adds points with the left/right score buttons.
-- `qm-undo` removes the last point.
+- `qm-undo` removes the last point, including the winning point before the match is saved.
 - `qm-win` shows "Match Completed" and the winner when the rules are met.
 - `qm-save` saves the match with `Save Match` and opens History.
 - `qm-resume` resumes an unfinished match from the home page.
@@ -39,11 +39,11 @@ Reload keeps the score (`qm-reload`):
 - **Reload.** Run `$V browser goto match`, then `$V browser text`: still 5 and 1. Run `$V browser screenshot quick-match-06-after-reload`.
 - **Undo, reload.** Run `$V browser eval "[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Undo').click()"`: 5–0. Run `$V browser goto match`: still 5–0.
 - **Resume.** Run `$V browser goto history`, then click the header `Back`: `$V browser eval "[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Back').click()"`. Click the `Resume Match` card: `$V browser eval "[...document.querySelectorAll('.nav-card')].find(e=>e.innerText.includes('Resume Match')).click()"`. The board shows 5–0.
-- **Win, reload, save.** Click the left score button 16 more times, then run `$V browser goto match`: `Match Completed`, 21–0 and `Save Match`. Save as above. `badminton_match_history` has exactly one new match, 21–0, and `localStorage.getItem('badminton_current_match')` is `null`.
+- **Win, reload, save.** Click the left score button 16 more times, then run `$V browser goto match`: `Match Completed`, 21–0 and `Save Match`. Click `Undo`: 20–0, the score buttons are back and `Save Match` is gone. Run `$V browser goto match`: still 20–0. Click the left score button once: 21–0. Save as above. `badminton_match_history` has exactly one new match, 21–0, and `localStorage.getItem('badminton_current_match')` is `null`.
 
 ## Gotchas
 
-- Score buttons disappear once there is a winner; `Undo` is disabled after the win.
+- Score buttons disappear once there is a winner; `Undo` stays enabled until the match is saved, and brings them back.
 - At 20–20 the game continues until a 2-point lead or 30.
 - The score buttons are ordered left, right; switching sides swaps which team each button scores.
 - `localStorage.badminton_current_match` holds the in-progress match; read `badminton_match_history` for saved results.
