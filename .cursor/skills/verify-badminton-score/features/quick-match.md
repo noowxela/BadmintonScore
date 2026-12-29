@@ -11,11 +11,13 @@ Quick Match scores a single singles or doubles game, first to 21 with a 2-point 
 - `qm-win` shows "Match Completed" and the winner when the rules are met.
 - `qm-save` saves the match with `Save Match` and opens History.
 - `qm-resume` resumes an unfinished match from the home page.
+- `qm-reload` keeps the live score, and the points Undo can step back through, after a page reload.
 
 ## How to get to it (user POV)
 
 - On the home page choose `Quick Match`.
 - If a match is unfinished, the home page shows `Resume Match`.
+- Reloading `/match` during a game reopens the same scoreboard.
 
 ## Driving it with verify-web
 
@@ -31,9 +33,19 @@ Preconditions:
 - **Save.** Run `$V browser eval "[...document.querySelectorAll('button')].find(b=>b.innerText.includes('Save Match')).click()"`. The app goes to History.
 - **Stored result.** Run `$V browser eval "localStorage.getItem('badminton_match_history')"`. It contains one match Ali vs Ben, 21–0. Open History from home and run `$V browser text`: `Quick Matches (1)` and `Ali 21-0 Ben`. Run `$V browser screenshot quick-match-04-history`.
 
+Reload keeps the score (`qm-reload`):
+
+- **Score 5–1.** Start another Ali vs Ben match as above. Run `$V browser click 'button.btn-score'` five times and `$V browser click 'button.btn-score:last-child'` once. Run `$V browser text`: 5 and 1. Run `$V browser screenshot quick-match-05-before-reload`.
+- **Reload.** Run `$V browser goto match`, then `$V browser text`: still 5 and 1. Run `$V browser screenshot quick-match-06-after-reload`.
+- **Undo, reload.** Run `$V browser eval "[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Undo').click()"`: 5–0. Run `$V browser goto match`: still 5–0.
+- **Resume.** Run `$V browser goto history`, then click the header `Back`: `$V browser eval "[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Back').click()"`. Click the `Resume Match` card: `$V browser eval "[...document.querySelectorAll('.nav-card')].find(e=>e.innerText.includes('Resume Match')).click()"`. The board shows 5–0.
+- **Win, reload, save.** Click the left score button 16 more times, then run `$V browser goto match`: `Match Completed`, 21–0 and `Save Match`. Save as above. `badminton_match_history` has exactly one new match, 21–0, and `localStorage.getItem('badminton_current_match')` is `null`.
+
 ## Gotchas
 
 - Score buttons disappear once there is a winner; `Undo` is disabled after the win.
 - At 20–20 the game continues until a 2-point lead or 30.
 - The score buttons are ordered left, right; switching sides swaps which team each button scores.
 - `localStorage.badminton_current_match` holds the in-progress match; read `badminton_match_history` for saved results.
+- Click score buttons one `$V` command at a time; several `.click()` calls in one `eval` can run before React re-renders.
+- `$V browser goto` with an unfinished match goes straight to `/match`, so reach `Resume Match` through another page and `Back`.
