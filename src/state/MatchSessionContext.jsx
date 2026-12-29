@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, startTransition } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { askConfirm } from '../ui/confirm';
 import { applyGameToTie } from '../domain/teamTie';
 import { toScoreboardMatch } from '../domain/matchShape';
 import { recordKnockoutResult } from '../domain/knockoutResult';
+import { gameOnBoard, leaveTeamGame, setGameOnBoard } from '../domain/openGames';
 import {
   saveMatch, saveCurrentMatch, getCurrentMatch, clearCurrentMatch,
   saveTeamMatch, saveCurrentTeamMatch, getCurrentTeamMatch, clearCurrentTeamMatch,
@@ -19,9 +20,11 @@ import { MatchSessionContext } from './sessionContext';
 export const MatchSessionProvider = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [activeMatch, setActiveMatch] = useState(() => getCurrentMatch());
-  const [activeTeamMatch, setActiveTeamMatch] = useState(() => {
-    if (getCurrentMatch()) return null;
+  const [openGames, setOpenGames] = useState(() => ({ standalone: getCurrentMatch(), team: null }));
+  const activeMatch = gameOnBoard(openGames);
+  const isTeamGame = Boolean(openGames.team);
+  const standaloneMatch = openGames.standalone;
+  const [activeTeamMatch, updateTeamMatch] = useState(() => {
     const savedTeamMatch = getCurrentTeamMatch();
     if (savedTeamMatch?.league?.tieId) {
       clearCurrentTeamMatch();
@@ -37,6 +40,14 @@ export const MatchSessionProvider = ({ children }) => {
   const [savedConfigs, setSavedConfigs] = useState(() => getTeamMatchConfigs());
   const resumedSession = useRef(false);
 
+  const closeGameOnBoard = () => setOpenGames(games => setGameOnBoard(games, null));
+
+  // Opening another team match, or closing this one, also closes the game played in it
+  const setActiveTeamMatch = (teamMatch) => {
+    setOpenGames(leaveTeamGame);
+    updateTeamMatch(teamMatch);
+  };
+
   useEffect(() => {
     migrateStoredData();
     syncPlayersFromHistory();
@@ -48,10 +59,10 @@ export const MatchSessionProvider = ({ children }) => {
   }, [activeMatch, activeTeamMatch, location.pathname, navigate]);
 
   useEffect(() => {
-    if (activeMatch && !activeTeamMatch) {
-      saveCurrentMatch(activeMatch);
+    if (standaloneMatch) {
+      saveCurrentMatch(standaloneMatch);
     }
-  }, [activeMatch, activeTeamMatch]);
+  }, [standaloneMatch]);
 
   useEffect(() => {
     if (!activeTeamMatch) return;
@@ -64,13 +75,18 @@ export const MatchSessionProvider = ({ children }) => {
 
   // Quick Match Handlers
   const handleStartMatch = (matchData) => {
-    setActiveMatch(matchData);
+    setOpenGames({ standalone: matchData, team: null });
+    navigate('/match');
+  };
+
+  const handleResumeMatch = () => {
+    setOpenGames(leaveTeamGame);
     navigate('/match');
   };
 
   const handleScoreChange = (match) => {
     // A late call must not bring back a match that was saved or ended
-    setActiveMatch(prev => (prev ? match : prev));
+    setOpenGames(games => setGameOnBoard(games, match));
   };
 
   const handlePlayKnockoutMatch = (tournament, event, match) => {
@@ -91,7 +107,7 @@ export const MatchSessionProvider = ({ children }) => {
         roundName: match.roundName
       }
     };
-    setActiveMatch(matchData);
+    setOpenGames({ standalone: matchData, team: null });
     navigate('/match');
   };
 
@@ -113,7 +129,7 @@ export const MatchSessionProvider = ({ children }) => {
     const tournament = getTournament(info.tournamentId);
     if (!tournament) {
       clearCurrentMatch();
-      setActiveMatch(null);
+      closeGameOnBoard();
       navigate('/');
       return;
     }
@@ -132,7 +148,7 @@ export const MatchSessionProvider = ({ children }) => {
       history: finalMatchData.history
     }));
     clearCurrentMatch();
-    setActiveMatch(null);
+    closeGameOnBoard();
     navigate(`/knockout/${tournament.id}`);
   };
 
@@ -141,14 +157,14 @@ export const MatchSessionProvider = ({ children }) => {
       handleKnockoutMatchComplete(finalMatchData);
       return;
     }
-    if (activeTeamMatch) {
-      setActiveTeamMatch(applyGameToTie(activeTeamMatch, finalMatchData));
-      setActiveMatch(null);
+    if (isTeamGame) {
+      // Same transition as navigate, so an unfinished Quick Match does not flash on the board
+      startTransition(() => setActiveTeamMatch(applyGameToTie(activeTeamMatch, finalMatchData)));
       navigate('/team-dashboard');
     } else {
       saveMatch(finalMatchData);
       clearCurrentMatch();
-      setActiveMatch(null);
+      closeGameOnBoard();
       navigate('/history');
     }
   };
@@ -159,14 +175,14 @@ export const MatchSessionProvider = ({ children }) => {
       if (activeMatch?.knockout) {
         const tournamentId = activeMatch.knockout.tournamentId;
         clearCurrentMatch();
-        setActiveMatch(null);
+        closeGameOnBoard();
         navigate(`/knockout/${tournamentId}`);
-      } else if (activeTeamMatch) {
-        setActiveMatch(null);
+      } else if (isTeamGame) {
+        startTransition(closeGameOnBoard);
         navigate('/team-dashboard');
       } else {
         clearCurrentMatch();
-        setActiveMatch(null);
+        closeGameOnBoard();
         navigate('/');
       }
     }
@@ -212,8 +228,8 @@ export const MatchSessionProvider = ({ children }) => {
     const matchData = toScoreboardMatch(activeTeamMatch.matches[index]);
 
     // Update current index in team match
-    setActiveTeamMatch(prev => ({ ...prev, currentMatchIndex: index }));
-    setActiveMatch(matchData);
+    updateTeamMatch(prev => ({ ...prev, currentMatchIndex: index }));
+    setOpenGames(games => ({ ...games, team: matchData }));
     navigate('/match');
   };
 
@@ -267,13 +283,13 @@ export const MatchSessionProvider = ({ children }) => {
   };
 
   const handleScheduleChange = (schedule) => {
-    setActiveTeamMatch(prev => (prev ? { ...prev, schedule } : prev));
+    updateTeamMatch(prev => (prev ? { ...prev, schedule } : prev));
   };
 
   const handleAddPlayer = (teamId, playerName) => {
     if (!activeTeamMatch) return;
     ensurePlayer(playerName);
-    setActiveTeamMatch(prev => {
+    updateTeamMatch(prev => {
       const teamKey = teamId === 'A' ? 'teamA' : 'teamB';
       return {
         ...prev,
@@ -286,8 +302,8 @@ export const MatchSessionProvider = ({ children }) => {
   };
 
   const value = {
-    activeMatch, activeTeamMatch, savedConfigs, setActiveTeamMatch,
-    handleStartMatch, handleScoreChange, handlePlayKnockoutMatch, handleOpenLeagueTie,
+    activeMatch, isTeamGame, standaloneMatch, activeTeamMatch, savedConfigs, setActiveTeamMatch,
+    handleStartMatch, handleResumeMatch, handleScoreChange, handlePlayKnockoutMatch, handleOpenLeagueTie,
     handleMatchComplete, handleCancelMatch, handleStartTeamMatch,
     handleSaveDraft, handleLoadDraft, handlePlayTeamMatchGame,
     handleFinishTeamMatch, handleScheduleChange, handleAddPlayer

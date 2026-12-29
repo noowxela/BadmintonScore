@@ -12,6 +12,7 @@ Quick Match scores a single singles or doubles game, first to 21 with a 2-point 
 - `qm-save` saves the match with `Save Match` and opens History.
 - `qm-resume` resumes an unfinished match from the home page.
 - `qm-reload` keeps the live score, and the points Undo can step back through, after a page reload.
+- `qm-team-open` keeps a Quick Match apart from an open team match.
 
 ## How to get to it (user POV)
 
@@ -40,6 +41,14 @@ Reload keeps the score (`qm-reload`):
 - **Undo, reload.** Run `$V browser eval "[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Undo').click()"`: 5–0. Run `$V browser goto match`: still 5–0.
 - **Resume.** Run `$V browser goto history`, then click the header `Back`: `$V browser eval "[...document.querySelectorAll('button')].find(b=>b.innerText.trim()==='Back').click()"`. Click the `Resume Match` card: `$V browser eval "[...document.querySelectorAll('.nav-card')].find(e=>e.innerText.includes('Resume Match')).click()"`. The board shows 5–0.
 - **Win, reload, save.** Click the left score button 16 more times, then run `$V browser goto match`: `Match Completed`, 21–0 and `Save Match`. Click `Undo`: 20–0, the score buttons are back and `Save Match` is gone. Run `$V browser goto match`: still 20–0. Click the left score button once: 21–0. Save as above. `badminton_match_history` has exactly one new match, 21–0, and `localStorage.getItem('badminton_current_match')` is `null`.
+
+Quick Match with a team match open (`qm-team-open`):
+
+- **Open a team match.** Choose `Competition` → `Friendly Match`, add two matches with players, `Start Recording Match Score`, play and save the first game. Note `localStorage.getItem('badminton_current_team_match')`.
+- **Quick Match.** Click the header title to go home, start a Quick Match and score 3–1. The board says `Team 1` and `Team 2`. Run `$V browser goto match`: still 3–1. Click `Undo`: 3–0.
+- **Team game in between.** Go home through History and `Back`, open the team match from `Upcoming Team Matches`, start a game, score a point and choose `End Game`. Home still shows `Resume Match`, and it opens the board at 3–0.
+- **Save.** Win and choose `Save Match`. History has one new match. Reopen the app with `$V browser goto`: the team dashboard opens.
+- **Untouched.** Do the first, second and fourth steps without the team game: `badminton_current_team_match` is the same as noted.
 
 ## Gotchas
 
