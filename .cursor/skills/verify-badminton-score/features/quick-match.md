@@ -46,7 +46,7 @@ Quick Match with a team match open (`qm-team-open`):
 
 - **Open a team match.** Choose `Competition` → `Friendly Match`, add two matches with players, `Start Recording Match Score`, play and save the first game. Note `localStorage.getItem('badminton_current_team_match')`.
 - **Quick Match.** Click the header title to go home, start a Quick Match and score 3–1. The board says `Team 1` and `Team 2`. Run `$V browser goto match`: still 3–1. Click `Undo`: 3–0.
-- **Team game in between.** Go home through History and `Back`, open the team match from `Upcoming Team Matches`, start a game, score a point and choose `End Game`. Home still shows `Resume Match`, and it opens the board at 3–0.
+- **Team game in between.** Go home through History and `Back`, open the team match from `Upcoming Team Matches` (`In Progress (1/2)`): the first result and tie score are still there. Start the other game, score a point and choose `End Game`. Home still shows `Resume Match`, and it opens the board at 3–0.
 - **Save.** Win and choose `Save Match`. History has one new match. Reopen the app with `$V browser goto`: the team dashboard opens.
 - **Untouched.** Do the first, second and fourth steps without the team game: `badminton_current_team_match` is the same as noted.
 - **End Game.** With the team match open, start another Quick Match, score a point, choose `End Game` and `Confirm`. The app goes home without `Resume Match`, `badminton_current_match` is `null`, and `$V browser goto` opens the team dashboard.
