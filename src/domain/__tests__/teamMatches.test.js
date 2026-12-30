@@ -148,6 +148,14 @@ describe('reconcileTeamMatches', () => {
     })
   })
 
+  it('uses an entry whose games were all replaced before any was played', () => {
+    const started = teamMatch({ id: 'x' })
+    const replaced = unstarted({ ...started, matches: [game(1, 'Eve', 'Fay')] })
+    const result = reconcile(started, [replaced, other])
+    expect(result).toEqual({ open: replaced, upcoming: [replaced, other] })
+    expectStable(result)
+  })
+
   it('uses an imported entry with more results, with the same or other fixtures', () => {
     const further = play(open, 1)
     const entries = [further, { ...further, title: 'Edited' }]

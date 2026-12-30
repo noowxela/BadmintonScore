@@ -95,7 +95,7 @@ export const reconcileTeamMatches = <T extends TeamMatch>(
 
   const ahead = completedGames(entry) - completedGames(open)
   const edited = fixtureKey(entry) !== fixtureKey(open)
-  if (!isStarted(open) || ahead > 0 || (edited && ahead === 0 && isStarted(entry))) {
+  if (!isStarted(open) || ahead > 0 || (edited && ahead === 0)) {
     return { open: withScores(entry), upcoming }
   }
   // Each copy has something the other lacks, so both are kept
