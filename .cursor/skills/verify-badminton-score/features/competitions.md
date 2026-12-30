@@ -25,6 +25,7 @@ Preconditions:
 - **Example.** Click the LAKSA BOWL banner (`img[alt="LAKSA BOWL 2026"]` or its container). The league dashboard opens under `/league/`.
 - **Team match, reopened.** `Competition` → `Friendly Match`, set up two games with players, `Start Recording Match Score`, play and save the first. Click the header title: Upcoming shows one entry, `In Progress (1/2)`. Open it: the result and tie score are there. Repeat after `$V browser goto history` and `Back`. Start a second team match and switch between the two: each keeps its own results.
 - **Team match, finished.** Play the last game and choose `Finish & Save Team Match`. `badminton_team_match_history` has one more record, and `badminton_saved_configs` no longer has that match but still has the other.
+- **Team match, stored copies differ.** Export a backup with two results, Replace with an earlier one that has one, then Merge the first: the dashboard and Upcoming both show two results, also after two reloads.
 - **Knockout.** Open Competition → Knockout, add players, create. The bracket shows under `/knockout/<id>`.
 - **Proof.** Screenshots of the dashboard/bracket plus stored tournaments in `localStorage.badminton_knockout_tournaments`.
 

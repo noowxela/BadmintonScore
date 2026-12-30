@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { applyGameToTie } from '../teamTie'
 import {
-  finishOpenTeamMatch, isListedInUpcoming, linkOpenTeamMatch, putInUpcoming, setOpenTeamMatch
+  finishOpenTeamMatch, isListedInUpcoming, linkOpenTeamMatch, putInUpcoming, reconcileTeamMatches, setOpenTeamMatch
 } from '../teamMatches'
 
 const game = (id, p1, p2, status = 'pending') => ({
@@ -41,11 +41,15 @@ describe('setOpenTeamMatch', () => {
     expect(setOpenTeamMatch(both, both.upcoming[0])).toEqual({ open: x, upcoming: [x, y] })
   })
 
-  it('leaves Upcoming alone for a tie, an unstarted draft, a match without an id and closing', () => {
+  it('lists a match that was started with no games', () => {
+    const empty = teamMatch({ id: 'x', matches: [] })
+    expect(setOpenTeamMatch({ open: null, upcoming: [] }, empty).upcoming).toEqual([empty])
+  })
+
+  it('leaves Upcoming alone for a tie, a match without an id and closing', () => {
     const upcoming = [teamMatch({ id: 'x' })]
     const state = { open: null, upcoming }
-    const draft = teamMatch({ id: 'x', title: 'Edited', matches: [{ ...game(1, 'Ali', 'Ben'), status: undefined }] })
-    const others = [teamMatch({ id: 'tie', league: { tieId: 'tie' } }), draft, teamMatch(), null]
+    const others = [teamMatch({ id: 'tie', league: { tieId: 'tie' } }), teamMatch(), null]
     others.forEach(open => expect(setOpenTeamMatch(state, open).upcoming).toBe(upcoming))
     expect(isListedInUpcoming(null)).toBe(false)
   })
@@ -109,5 +113,90 @@ describe('linkOpenTeamMatch', () => {
     expect(linkOpenTeamMatch(linked, [entry])).toBe(linked)
     expect(linkOpenTeamMatch(tie, [entry])).toBe(tie)
     expect(linkOpenTeamMatch(null, [entry])).toBeNull()
+  })
+})
+
+describe('reconcileTeamMatches', () => {
+  const entry = teamMatch({ id: 'x', lastModified: '2026-12-30T10:00:00.000Z' })
+  const other = teamMatch({ id: 'y', title: 'Saturday' })
+  const open = play(teamMatch({ id: 'x' }), 0)
+  const unstarted = (match) => ({ ...match, matches: match.matches.map(item => ({ ...item, status: undefined })) })
+  const reconcile = (stored, upcoming) => reconcileTeamMatches(stored, upcoming, 'new')
+  // What the session stores after a load must load the same way again
+  const expectStable = (result) => expect(
+    reconcileTeamMatches(result.open, result.upcoming, 'newer')
+  ).toEqual(result)
+
+  it('keeps the results of the open match against a 0-0 entry with a newer lastModified', () => {
+    const result = reconcile(open, [entry, other])
+    expect(result).toEqual({ open, upcoming: [open, other] })
+    expectStable(result)
+  })
+
+  it('uses an entry that was edited later with as many results', () => {
+    const edits = [
+      { title: 'Edited' },
+      { matches: [...open.matches, { ...game(3, 'Eve', 'Fay'), status: undefined }] },
+      // The setup page changes p1 only; player1 stays from the played game
+      { matches: [{ ...open.matches[0], p1: 'Eve' }, open.matches[1]] }
+    ]
+    edits.forEach(edit => {
+      const edited = { ...open, ...edit }
+      const result = reconcile(open, [edited, other])
+      expect(result).toEqual({ open: edited, upcoming: [edited, other] })
+      expectStable(result)
+    })
+  })
+
+  it('uses an imported entry with more results, with the same or other fixtures', () => {
+    const further = play(open, 1)
+    const entries = [further, { ...further, title: 'Edited' }]
+    entries.forEach(imported => {
+      const result = reconcile(open, [imported])
+      expect(result).toEqual({ open: imported, upcoming: [imported] })
+      expectStable(result)
+    })
+  })
+
+  it('uses the edited draft when the open copy was never started', () => {
+    const draft = unstarted(teamMatch({ id: 'x', title: 'Edited' }))
+    const result = reconcile(unstarted(teamMatch({ id: 'x' })), [draft])
+    expect(result).toEqual({ open: draft, upcoming: [draft] })
+    expectStable(result)
+  })
+
+  it('keeps both when the fixtures differ and the open copy has more results', () => {
+    const edited = { ...entry, title: 'Edited' }
+    const own = { ...open, id: 'new' }
+    const result = reconcile(open, [edited, other])
+    expect(result).toEqual({ open: own, upcoming: [edited, other, own] })
+    expectStable(result)
+  })
+
+  it('links an open match without an id, or gives it one entry of its own', () => {
+    const { id: _id, ...withoutId } = open
+    expect(reconcile(withoutId, [entry])).toEqual({ open, upcoming: [open] })
+
+    const own = { ...withoutId, id: 'new' }
+    const twin = { ...entry, id: 'z' }
+    const upcomings = [[], [other], [entry, twin]]
+    upcomings.forEach(upcoming => {
+      const result = reconcile(withoutId, upcoming)
+      expect(result).toEqual({ open: own, upcoming: [...upcoming, own] })
+      expectStable(result)
+    })
+  })
+
+  it('keeps one entry for a match that was started with no games', () => {
+    const empty = teamMatch({ id: 'x', matches: [] })
+    expect(reconcile(empty, [empty])).toEqual({ open: empty, upcoming: [empty] })
+  })
+
+  it('lists an open match whose entry is missing, but no tie and no blank match', () => {
+    expect(reconcile(open, [other]).upcoming).toEqual([other, open])
+    const blank = teamMatch({ matches: [] })
+    const tie = { ...open, league: { matchId: 'm' } }
+    const others = [blank, tie, null]
+    others.forEach(stored => expect(reconcile(stored, [entry])).toEqual({ open: stored, upcoming: [entry] }))
   })
 })

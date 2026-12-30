@@ -7,7 +7,7 @@ import { recordKnockoutResult } from '../domain/knockoutResult';
 import { setGame, slotOnBoard } from '../domain/openGames';
 import { createId } from '../domain/ids';
 import {
-  finishOpenTeamMatch, isListedInUpcoming, isStarted, linkOpenTeamMatch, putInUpcoming, setOpenTeamMatch
+  finishOpenTeamMatch, isListedInUpcoming, isStarted, putInUpcoming, reconcileTeamMatches, setOpenTeamMatch, withScores
 } from '../domain/teamMatches';
 import {
   saveMatch, saveCurrentMatch, getCurrentMatch, clearCurrentMatch,
@@ -27,12 +27,7 @@ const loadOpenTeamMatch = () => {
     clearCurrentTeamMatch();
     return null;
   }
-  if (!savedTeamMatch?.matches) return null;
-  return {
-    ...savedTeamMatch,
-    scoreA: Number(savedTeamMatch.scoreA) || 0,
-    scoreB: Number(savedTeamMatch.scoreB) || 0
-  };
+  return savedTeamMatch?.matches ? withScores(savedTeamMatch) : null;
 };
 
 export const MatchSessionProvider = ({ children }) => {
@@ -43,10 +38,10 @@ export const MatchSessionProvider = ({ children }) => {
   const activeMatch = openGames[boardSlot];
   const isTeamGame = boardSlot === 'team';
   const standaloneMatch = openGames.standalone;
-  const [teamMatches, setTeamMatches] = useState(() => {
-    const upcoming = getTeamMatchConfigs();
-    return setOpenTeamMatch({ open: null, upcoming }, linkOpenTeamMatch(loadOpenTeamMatch(), upcoming));
-  });
+  // Saves no entry itself, so a second run in StrictMode can't leave two
+  const [teamMatches, setTeamMatches] = useState(
+    () => reconcileTeamMatches(loadOpenTeamMatch(), getTeamMatchConfigs(), createId())
+  );
   const { open: activeTeamMatch, upcoming: savedConfigs } = teamMatches;
   const resumedSession = useRef(false);
 
@@ -211,12 +206,7 @@ export const MatchSessionProvider = ({ children }) => {
   const handleStartTeamMatch = (teamMatchData) => {
     // The id keeps this match and its entry in "Upcoming Team Matches" together
     // Ensure scores are numbers
-    const sanitizedData = {
-      ...teamMatchData,
-      id: teamMatchData.id || createId(),
-      scoreA: Number(teamMatchData.scoreA) || 0,
-      scoreB: Number(teamMatchData.scoreB) || 0
-    };
+    const sanitizedData = withScores({ ...teamMatchData, id: teamMatchData.id || createId() });
     setActiveTeamMatch(sanitizedData);
     navigate('/team-dashboard');
   };
