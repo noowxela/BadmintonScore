@@ -68,6 +68,11 @@ export const MatchSessionProvider = ({ children }) => {
     navigate('/match');
   };
 
+  const handleScoreChange = (match) => {
+    // A late call must not bring back a match that was saved or ended
+    setActiveMatch(prev => (prev ? match : prev));
+  };
+
   const handlePlayKnockoutMatch = (tournament, event, match) => {
     if (tournament.format === 'league-knockout' || event.format === 'team-tie') {
       const tie = tieFromBracketMatch(tournament, event, match);
@@ -282,7 +287,7 @@ export const MatchSessionProvider = ({ children }) => {
 
   const value = {
     activeMatch, activeTeamMatch, savedConfigs, setActiveTeamMatch,
-    handleStartMatch, handlePlayKnockoutMatch, handleOpenLeagueTie,
+    handleStartMatch, handleScoreChange, handlePlayKnockoutMatch, handleOpenLeagueTie,
     handleMatchComplete, handleCancelMatch, handleStartTeamMatch,
     handleSaveDraft, handleLoadDraft, handlePlayTeamMatchGame,
     handleFinishTeamMatch, handleScheduleChange, handleAddPlayer
