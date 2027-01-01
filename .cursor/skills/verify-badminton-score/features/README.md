@@ -36,3 +36,4 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Players roster](./players.md) covers adding players, aliases and merging.
 - [Competitions](./competitions.md) covers team matches, knockout brackets and the league (LAKSA BOWL example).
 - [Backup](./backup.md) covers exporting and importing the JSON backup.
+- [Offline](./offline.md) covers opening and scoring with no network.

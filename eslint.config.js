@@ -52,4 +52,8 @@ export default defineConfig([
       }],
     },
   },
+  {
+    files: ['src/sw.js'],
+    languageOptions: { globals: { ...globals.serviceworker, __FILES__: 'readonly' } },
+  },
 ])
