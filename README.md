@@ -20,6 +20,10 @@ There is no server. Matches, drafts, tournaments, and the roster are stored in `
 
 To keep a copy, open **Backup** in the app and download the JSON file. Import that file later with **Replace** (this browser becomes a copy of the file) or **Merge** (records are combined by id).
 
+## Offline
+
+Open the site once with a network. The browser keeps a copy of the app, so from then on it opens and scores with no connection. Only the share QR code still needs one. A new version is downloaded in the background and shows the next time you open the app.
+
 ## Screenshots
 
 ![Home](docs/screenshots/home.png)
