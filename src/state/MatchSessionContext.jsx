@@ -5,10 +5,14 @@ import { applyGameToTie } from '../domain/teamTie';
 import { toScoreboardMatch } from '../domain/matchShape';
 import { recordKnockoutResult } from '../domain/knockoutResult';
 import { setGame, slotOnBoard } from '../domain/openGames';
+import { createId } from '../domain/ids';
+import {
+  finishOpenTeamMatch, isListedInUpcoming, isStarted, putInUpcoming, reconcileTeamMatches, setOpenTeamMatch, withScores
+} from '../domain/teamMatches';
 import {
   saveMatch, saveCurrentMatch, getCurrentMatch, clearCurrentMatch,
   saveTeamMatch, saveCurrentTeamMatch, getCurrentTeamMatch, clearCurrentTeamMatch,
-  saveTeamMatchConfig, getTeamMatchConfigs, saveKnockoutTournament,
+  saveTeamMatchConfig, getTeamMatchConfigs, deleteTeamMatchConfig, saveKnockoutTournament,
   ensurePlayer, syncPlayersFromHistory, migrateStoredData
 } from '../utils/storage';
 import { matchToScoreboard } from '../utils/bracket';
@@ -16,6 +20,15 @@ import { applyTieResult } from '../utils/league';
 import { getTournament, tieFromBracketMatch } from '../data/laksaBowl50';
 
 import { MatchSessionContext } from './sessionContext';
+
+const loadOpenTeamMatch = () => {
+  const savedTeamMatch = getCurrentTeamMatch();
+  if (savedTeamMatch?.league?.tieId) {
+    clearCurrentTeamMatch();
+    return null;
+  }
+  return savedTeamMatch?.matches ? withScores(savedTeamMatch) : null;
+};
 
 export const MatchSessionProvider = ({ children }) => {
   const navigate = useNavigate();
@@ -25,20 +38,11 @@ export const MatchSessionProvider = ({ children }) => {
   const activeMatch = openGames[boardSlot];
   const isTeamGame = boardSlot === 'team';
   const standaloneMatch = openGames.standalone;
-  const [activeTeamMatch, updateTeamMatch] = useState(() => {
-    const savedTeamMatch = getCurrentTeamMatch();
-    if (savedTeamMatch?.league?.tieId) {
-      clearCurrentTeamMatch();
-      return null;
-    }
-    if (!savedTeamMatch?.matches) return null;
-    return {
-      ...savedTeamMatch,
-      scoreA: Number(savedTeamMatch.scoreA) || 0,
-      scoreB: Number(savedTeamMatch.scoreB) || 0
-    };
-  });
-  const [savedConfigs, setSavedConfigs] = useState(() => getTeamMatchConfigs());
+  // Saves no entry itself, so a second run in StrictMode can't leave two
+  const [teamMatches, setTeamMatches] = useState(
+    () => reconcileTeamMatches(loadOpenTeamMatch(), getTeamMatchConfigs(), createId())
+  );
+  const { open: activeTeamMatch, upcoming: savedConfigs } = teamMatches;
   const resumedSession = useRef(false);
 
   // boardSlot is the one this render drew: a late tap must not reach the other game
@@ -46,10 +50,15 @@ export const MatchSessionProvider = ({ children }) => {
   const closeGameOnBoard = () => setGameOnBoard(null);
   const leaveTeamGame = () => setOpenGames(games => setGame(games, 'team', null));
 
+  // Changes the open team match. A late call must not bring back one that was closed.
+  const updateTeamMatch = (change) => setTeamMatches(state => (
+    state.open ? setOpenTeamMatch(state, change(state.open)) : state
+  ));
+
   // Opening another team match, or closing this one, also closes the game played in it
   const setActiveTeamMatch = (teamMatch) => {
     leaveTeamGame();
-    updateTeamMatch(teamMatch);
+    setTeamMatches(state => setOpenTeamMatch(state, teamMatch));
   };
 
   useEffect(() => {
@@ -75,6 +84,7 @@ export const MatchSessionProvider = ({ children }) => {
       return;
     }
     saveCurrentTeamMatch(activeTeamMatch);
+    if (isListedInUpcoming(activeTeamMatch)) saveTeamMatchConfig(activeTeamMatch);
   }, [activeTeamMatch]);
 
   // Quick Match Handlers
@@ -194,23 +204,21 @@ export const MatchSessionProvider = ({ children }) => {
 
   // Team Match Handlers
   const handleStartTeamMatch = (teamMatchData) => {
-    // Keep the draft saved so it remains in "Upcoming Team Matches"
+    // The id keeps this match and its entry in "Upcoming Team Matches" together
     // Ensure scores are numbers
-    const sanitizedData = {
-      ...teamMatchData,
-      scoreA: Number(teamMatchData.scoreA) || 0,
-      scoreB: Number(teamMatchData.scoreB) || 0
-    };
-    // Save/update the config to persist it
-    saveTeamMatchConfig(sanitizedData);
-    setSavedConfigs(getTeamMatchConfigs());
+    const sanitizedData = withScores({ ...teamMatchData, id: teamMatchData.id || createId() });
     setActiveTeamMatch(sanitizedData);
     navigate('/team-dashboard');
   };
 
   const handleSaveDraft = (teamMatchData) => {
-    saveTeamMatchConfig(teamMatchData);
-    setSavedConfigs(getTeamMatchConfigs());
+    if (!teamMatchData.league) {
+      const draft = { ...teamMatchData, id: teamMatchData.id || createId() };
+      saveTeamMatchConfig(draft);
+      setTeamMatches(state => ({ ...state, upcoming: putInUpcoming(state.upcoming, draft) }));
+    }
+    // An older copy left here would replace the saved draft on the next load
+    clearCurrentTeamMatch();
     setActiveTeamMatch(null);
     navigate('/');
   };
@@ -219,8 +227,7 @@ export const MatchSessionProvider = ({ children }) => {
     setActiveTeamMatch(config);
     // If the config has matches with status (active match), go to dashboard
     // Otherwise, go to config page for editing
-    const hasActiveMatches = config.matches && config.matches.length > 0 && config.matches.some(m => m.status);
-    if (hasActiveMatches) {
+    if (isStarted(config)) {
       navigate('/team-dashboard');
     } else {
       navigate('/team-config');
@@ -282,12 +289,14 @@ export const MatchSessionProvider = ({ children }) => {
 
     saveTeamMatch(activeTeamMatch);
     clearCurrentTeamMatch();
-    setActiveTeamMatch(null);
+    if (activeTeamMatch.id) deleteTeamMatchConfig(activeTeamMatch.id);
+    leaveTeamGame();
+    setTeamMatches(finishOpenTeamMatch);
     navigate('/history');
   };
 
   const handleScheduleChange = (schedule) => {
-    updateTeamMatch(prev => (prev ? { ...prev, schedule } : prev));
+    updateTeamMatch(prev => ({ ...prev, schedule }));
   };
 
   const handleAddPlayer = (teamId, playerName) => {
