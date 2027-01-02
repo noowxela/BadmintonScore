@@ -5,8 +5,8 @@ import { getKnockoutTournaments, getTeamMatchHistory } from '../../utils/storage
 import { ensureLaksaBowl50, LAKSA_BOWL_ID, LEAGUE_LOGO } from '../../data/laksaBowl50';
 
 const Home = ({
-    activeMatch,
-    activeTeamMatch,
+    unfinishedMatch,
+    onResumeMatch,
     savedConfigs,
     setActiveTeamMatch,
     handleLoadDraft
@@ -83,8 +83,8 @@ const Home = ({
                     <h3>Competition</h3>
                     <p className="sx-55" >Tournaments & Team Matches</p>
                 </div>
-                {activeMatch && !activeTeamMatch && (
-                    <div className="nav-card sx-56" onClick={() => navigate('/match')} >
+                {unfinishedMatch && (
+                    <div className="nav-card sx-56" onClick={onResumeMatch} >
                         <Activity size={32} color="var(--color-accent)" />
                         <h3>Resume Match</h3>
                         <p className="sx-55" >Continue your game</p>

@@ -150,8 +150,8 @@ const ScoreBoard = ({ match, onScoreChange, onMatchComplete, onCancel, hasMoreMa
                     <button
                         className="btn btn-secondary btn-block"
                         onClick={handleUndo}
-                        disabled={!currentMatch.history?.length || winner}
-                        style={{ opacity: (!currentMatch.history?.length || winner) ? 0.5 : 1 }}
+                        disabled={!currentMatch.history?.length}
+                        style={{ opacity: !currentMatch.history?.length ? 0.5 : 1 }}
                     >
                         <RotateCcw size={18} className="sx-104"  /> Undo
                     </button>

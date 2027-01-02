@@ -23,8 +23,8 @@ const AppShell = () => {
   const location = useLocation();
   const session = useMatchSession();
   const {
-    activeMatch, activeTeamMatch, savedConfigs, setActiveTeamMatch,
-    handleStartMatch, handlePlayKnockoutMatch, handleOpenLeagueTie,
+    activeMatch, isTeamGame, standaloneMatch, activeTeamMatch, savedConfigs, setActiveTeamMatch,
+    handleStartMatch, handleResumeMatch, handlePlayKnockoutMatch, handleOpenLeagueTie,
     handleScoreChange, handleMatchComplete, handleCancelMatch, handleStartTeamMatch,
     handleSaveDraft, handleLoadDraft, handlePlayTeamMatchGame,
     handleFinishTeamMatch, handleScheduleChange, handleAddPlayer
@@ -54,8 +54,8 @@ const AppShell = () => {
         <Routes>
           <Route path="/" element={
             <Home
-              activeMatch={activeMatch}
-              activeTeamMatch={activeTeamMatch}
+              unfinishedMatch={standaloneMatch}
+              onResumeMatch={handleResumeMatch}
               savedConfigs={savedConfigs}
               setActiveTeamMatch={setActiveTeamMatch}
               handleLoadDraft={handleLoadDraft}
@@ -65,14 +65,14 @@ const AppShell = () => {
           <Route path="/match" element={
             activeMatch ? (
               <ScoreBoard
-                key={activeMatch.knockout?.matchId || 'match'}
+                key={isTeamGame ? 'team-game' : activeMatch.knockout?.matchId || 'match'}
                 match={activeMatch}
                 onScoreChange={handleScoreChange}
                 onMatchComplete={handleMatchComplete}
                 onCancel={handleCancelMatch}
-                hasMoreMatches={activeTeamMatch && activeTeamMatch.matches.some((m, i) => i !== activeTeamMatch.currentMatchIndex && m.status !== 'completed')}
-                teamAName={activeMatch.knockout ? (activeMatch.pair1Name || 'Pair 1') : (activeTeamMatch ? activeTeamMatch.teamA.name : 'Team 1')}
-                teamBName={activeMatch.knockout ? (activeMatch.pair2Name || 'Pair 2') : (activeTeamMatch ? activeTeamMatch.teamB.name : 'Team 2')}
+                hasMoreMatches={isTeamGame && activeTeamMatch.matches.some((m, i) => i !== activeTeamMatch.currentMatchIndex && m.status !== 'completed')}
+                teamAName={activeMatch.knockout ? (activeMatch.pair1Name || 'Pair 1') : (isTeamGame ? activeTeamMatch.teamA.name : 'Team 1')}
+                teamBName={activeMatch.knockout ? (activeMatch.pair2Name || 'Pair 2') : (isTeamGame ? activeTeamMatch.teamB.name : 'Team 2')}
               />
             ) : null
           } />

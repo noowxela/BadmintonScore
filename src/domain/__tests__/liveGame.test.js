@@ -63,6 +63,19 @@ describe('undoPoint', () => {
     expect(undoPoint(undoPoint(once))).toEqual(newMatch())
   })
 
+  it.each([
+    [[20, 0], [21, 1]],
+    [[20, 19], [22, 20]],
+    [[29, 29], [29, 30]]
+  ])('takes back a winning point at %j, then the game can be won at %j', (before, after) => {
+    const matchPoint = newMatch({ score1: before[0], score2: before[1] })
+    const undone = undoPoint(addPoint(matchPoint, 1))
+    expect(undone).toEqual(matchPoint)
+
+    const wonAgain = play(undone, [2, 1, 1])
+    expect(wonAgain).toMatchObject({ score1: after[0], score2: after[1] })
+  })
+
   it('returns the same match when there is nothing to undo', () => {
     const empty = newMatch()
     const missing = freezeMatch({ score1: 4, score2: 2 })
